@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.107: a query to run is a `Selection`, `$q->select([…])`; `cursor()` and `chunks()` take it.
+
 - eugeneerg/preparer 0.106: bytes are kept as they are.
 - A text with a NUL byte is refused in PostgreSQL: PDO cut it there and said nothing.
 - eugeneerg/preparer 0.103, 0.104 (triggers) and 0.105 (hashes and uuids).

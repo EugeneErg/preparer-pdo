@@ -122,8 +122,8 @@ abstract class ConnectionTestCase extends TestCase
     public function testCursor(): void
     {
         $staff = self::staff();
-        $q = (new SelectQuery())->from($staff)->where($staff->salary->greater(Sql::param('min', SqlType::Integer)))
-            ->select(['name' => $staff->name, 'salary' => $staff->salary])->orderBy($staff->id);
+        $q = (new SelectQuery())->from($staff)->where($staff->salary->greater(Sql::param('min', SqlType::Integer)))->orderBy($staff->id)
+            ->select(['name' => $staff->name, 'salary' => $staff->salary]);
         $rows = iterator_to_array($this->db()->cursor($q, ['min' => 15], batch: 2), false);
         self::assertSame([['name' => 'Boss', 'salary' => 50], ['name' => 'Dev', 'salary' => 30], ['name' => 'Ops', 'salary' => 30], ['name' => 'QA', 'salary' => 20]], $rows);
 
@@ -226,8 +226,8 @@ abstract class ConnectionTestCase extends TestCase
         }
 
         $staff = self::staff();
-        $queue = (new SelectQuery())->from($staff)->where($staff->team->equals('t'))->select(['id' => $staff->id])
-            ->orderBy($staff->id)->lock(LockMode::Update, LockWait::SkipLocked, $staff);
+        $queue = (new SelectQuery())->from($staff)->where($staff->team->equals('t'))
+            ->orderBy($staff->id)->lock(LockMode::Update, LockWait::SkipLocked, $staff)->select(['id' => $staff->id]);
 
         self::assertSame([['id' => 20], ['id' => 22]], $this->db()->transaction(static fn (Connection $db): array => $db->fetchAll($queue)));
         self::assertFalse($this->db()->inTransaction());
