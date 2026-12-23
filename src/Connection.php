@@ -14,6 +14,7 @@ use EugeneErg\Preparer\Expression\Field;
 use EugeneErg\Preparer\Expression\Function\Greater;
 use EugeneErg\Preparer\Expression\Param;
 use EugeneErg\Preparer\Plan\Transaction;
+use EugeneErg\Preparer\Query\Selection;
 use EugeneErg\Preparer\Query\SelectQuery;
 use EugeneErg\Preparer\Query\Statement;
 use EugeneErg\Preparer\Schema\SchemaReader;
@@ -86,7 +87,7 @@ final class Connection
      */
     public function cursor(Statement|CompiledQuery $statement, array $bind = [], ?string $class = null, int $batch = 1000): \Generator
     {
-        if (!$statement instanceof SelectQuery && !$statement instanceof CompiledQuery) {
+        if (!$statement instanceof Selection && !$statement instanceof CompiledQuery) {
             throw new LogicException('A cursor reads a SELECT.');
         }
 
@@ -107,7 +108,7 @@ final class Connection
      * @param class-string<T>|null $class
      * @return ($class is null ? \Generator<int, array<string, mixed>> : \Generator<int, T>)
      */
-    public function chunks(SelectQuery $query, AbstractType $by, int $size = 1000, array $bind = [], ?string $class = null): \Generator
+    public function chunks(Selection $query, AbstractType $by, int $size = 1000, array $bind = [], ?string $class = null): \Generator
     {
         $field = $by->expression;
         $column = $field instanceof Field && $field->source instanceof Table
@@ -119,20 +120,16 @@ final class Connection
         }
 
         if ($query->getSelect() === []) {
-            throw new LogicException('chunks() needs the query\'s select list.');
+            throw new LogicException('chunks() of a query that selects nothing.');
         }
 
         $key = 'preparer_key';
-        $page = static function (bool $first) use ($query, $by, $size, $key): SelectQuery {
-            $outer = (new SelectQuery(limit: $size))->from($query);
-            // the query's own values, taken out of it by the compiler (objects, not aliases)
-            $select = $query->getSelect();
-            $select[$key] = $by;
-            $outer->select($select)->orderBy($by);
+        $page = static function (bool $first) use ($query, $by, $size, $key): Selection {
+            // the rows of the query; what it takes of them is taken out by the compiler (objects, not aliases)
+            $outer = (new SelectQuery(limit: $size))->from($query->query->getListed())->orderBy($by);
+            $outer = $first ? $outer : $outer->where(new BooleanType(new Greater($by->expression, new Param($key))));
 
-            return $first ? $outer : $outer->where(new BooleanType(
-                new Greater($by->expression, new Param($key)),
-            ));
+            return $outer->select([...$query->getSelect(), $key => $by]);
         };
         $first = $this->compile($page(true));
         $next = $this->compile($page(false));
