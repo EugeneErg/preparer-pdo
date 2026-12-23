@@ -9,6 +9,7 @@ use EugeneErg\Preparer\Compiler\Dialect\SchemaReading;
 use EugeneErg\Preparer\Compiler\PostgresCompiler;
 use EugeneErg\PreparerPdo\Session;
 use EugeneErg\Preparer\Plan\Result;
+use LogicException;
 use PDO;
 
 /** @internal */
@@ -25,6 +26,14 @@ final class PostgresExecution extends StandardExecution
             questionMarks: true,
             version: is_string($version) && preg_match('/^\d+(\.\d+)?/', $version, $m) === 1 ? $m[0] : '16.0',
         );
+    }
+
+    /** PDO cuts a text at its NUL byte and says nothing. PostgreSQL has no such texts, only bytes. */
+    public function checkValue(int|float|string|bool|null $value): void
+    {
+        if (is_string($value) && str_contains($value, "\0")) {
+            throw new LogicException('A text of PostgreSQL has no NUL byte. If it is bytes, describe the column as Column::bytes() or write Sql::bytes($value).');
+        }
     }
 
     /** By a server cursor, $batch rows at a time, inside a transaction: the one open, or its own. */
