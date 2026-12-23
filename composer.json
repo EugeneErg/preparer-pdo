@@ -17,7 +17,7 @@
     "require": {
         "php": "^8.2",
         "ext-pdo": "*",
-        "eugeneerg/preparer": "^0.109"
+        "eugeneerg/preparer": "^0.110"
     },
     "require-dev": {
         "phpstan/phpstan": "^2.3.7",
