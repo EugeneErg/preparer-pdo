@@ -71,6 +71,11 @@ class StandardExecution
         return [$characteristics === [] ? null : 'SET TRANSACTION ' . implode(', ', $characteristics), null];
     }
 
+    /** Refuses a value PDO would not pass as it is. */
+    public function checkValue(int|float|string|bool|null $value): void
+    {
+    }
+
     /** Whether after this failure the whole transaction is gone, not the statement or the last savepoint only. */
     public function endsTransaction(PDOException $failure): bool
     {

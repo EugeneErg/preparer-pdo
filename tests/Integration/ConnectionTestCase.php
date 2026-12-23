@@ -92,6 +92,32 @@ abstract class ConnectionTestCase extends TestCase
         ]);
     }
 
+    #[TestDox('Bytes come back as they were, by a cursor too; not said to be bytes, they are refused rather than cut')]
+    public function testBytes(): void
+    {
+        $files = new Table('pdo_files', columns: ['id' => Column::integer()->primaryKey(), 'body' => Column::bytes()]);
+        $body = implode('', array_map('chr', range(0, 255)));
+        $this->db()->execute(new DropTable([$files], ifExists: true));
+        $this->db()->execute(new CreateTable($files));
+
+        try {
+            $this->db()->execute((new InsertQuery($files))->set(['id' => 1, 'body' => $body]));
+            $q = (new SelectQuery())->from($files)->select(['body' => $files->body]);
+            self::assertSame($body, $this->db()->fetchValue($q));
+            self::assertSame([['body' => $body]], iterator_to_array($this->db()->cursor($q), false));
+
+            if ($this->db()->family() === 'postgres') {
+                $this->expectException(\LogicException::class);
+                $this->expectExceptionMessage('NUL');
+            }
+
+            $this->db()->execute((new InsertQuery(new Table('pdo_files')))->set(['id' => 2, 'body' => $body]));
+            self::assertSame($body, $this->db()->fetchValue(Sql::select('SELECT body FROM pdo_files WHERE id = 2')));
+        } finally {
+            $this->db()->execute(new DropTable([$files]));
+        }
+    }
+
     #[TestDox('cursor(): rows one by one from one snapshot; leaving the loop frees the connection; a query inside is an error')]
     public function testCursor(): void
     {

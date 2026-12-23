@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.106: bytes are kept as they are.
+- A text with a NUL byte is refused in PostgreSQL: PDO cut it there and said nothing.
 - eugeneerg/preparer 0.103, 0.104 (triggers) and 0.105 (hashes and uuids).
 
 ## 0.1.0
