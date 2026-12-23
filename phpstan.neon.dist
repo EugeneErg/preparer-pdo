@@ -1,0 +1,9 @@
+includes:
+    - vendor/eugeneerg/collections/extension.neon
+    - vendor/eugeneerg/preparer/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - src
+        - tests
