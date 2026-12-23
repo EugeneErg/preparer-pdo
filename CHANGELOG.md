@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- eugeneerg/preparer 0.103.
+- eugeneerg/preparer 0.103, 0.104 (triggers) and 0.105 (hashes and uuids).
 
 ## 0.1.0
 
