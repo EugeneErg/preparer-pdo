@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
+use EugeneErg\Preparer\Schema\DbProcedure;
+use EugeneErg\Preparer\Ddl\DropProcedure;
+use EugeneErg\Preparer\Ddl\CreateProcedure;
 use DateTimeImmutable;
 use EugeneErg\Preparer\Compiler\CompiledQuery;
 use EugeneErg\Preparer\Ddl\CreateFunction;
@@ -257,6 +260,35 @@ abstract class ConnectionTestCase extends TestCase
 
         self::assertSame(51, $this->db()->fetchValue(Sql::select("SELECT salary FROM {$staff} WHERE name = 'Boss'")));
         self::assertCount(5, $this->db()->fetchAll(Sql::select("SELECT id FROM {$staff}")));
+    }
+
+    #[TestDox('A procedure: its row, nothing of it left after an error, inside a transaction too')]
+    public function testProcedure(): void
+    {
+        $db = $this->db();
+        $half = new DbProcedure('preparer_half', ['a' => Column::integer(), 'c' => Column::text()], ['b' => Column::decimal(5, 2), 'c' => Column::text()], static function ($a, $b): void {
+            $b->set($a->b, $a->a->divide(2));
+            $b->set($a->c, $a->c->concat('!'));
+            $b->if($a->a->less(0), static fn () => $b->fail('Negative'));
+        });
+        $db->execute(new CreateProcedure($half, orReplace: true));
+
+        try {
+            self::assertEquals(['b' => '2.50', 'c' => 'ё!'], $db->fetchOne($half(5, 'ё')));
+            self::assertEquals(['b' => '3.00', 'c' => 'x!'], $db->transaction(static fn (Connection $db): ?array => $db->fetchOne($half(6, 'x'))));
+            self::assertFalse($db->inTransaction());
+
+            try {
+                $db->fetchOne($half(-1, 'x'));
+                self::fail('No error.');
+            } catch (QueryException $e) {
+                self::assertStringContainsString('Negative', $e->getMessage());
+            }
+
+            self::assertFalse($db->inTransaction());
+        } finally {
+            $db->execute(new DropProcedure($half));
+        }
     }
 
     #[TestDox('Rows as objects through a RowMapper')]

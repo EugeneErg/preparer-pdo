@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.109: procedures, `$db->fetchOne($pay(5, 100))` is the row of what one gives back.
 - eugeneerg/preparer 0.108: `update()` and `delete()` of a query's rows. Older versions are no longer published.
 - eugeneerg/preparer 0.107: a query to run is a `Selection`, `$q->select([…])`; `cursor()` and `chunks()` take it.
 
