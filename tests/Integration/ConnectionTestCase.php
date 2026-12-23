@@ -322,6 +322,7 @@ abstract class ConnectionTestCase extends TestCase
         }
 
         self::assertSame([], $this->db()->schema()->brokenIndexes('pdo_staff'));
+        self::assertTrue($this->db()->isAtomic($index));
 
         if ($this->db()->family() === 'postgres') {
             try {

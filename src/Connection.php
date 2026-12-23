@@ -237,8 +237,9 @@ final class Connection
     }
 
     /**
-     * Whether the statement, run by itself, is done as a whole or not at all. Not so: CREATE INDEX CONCURRENTLY leaves a
-     * broken index (SchemaReader::brokenIndexes()), and DDL that takes several statements in MySQL may stop halfway.
+     * Whether after an error nothing of the statement is left, so that it can be run again. Not so where it can stop
+     * halfway: DDL that takes several statements in MySQL. What is cleaned up here is not left, as the broken index of
+     * CREATE INDEX CONCURRENTLY.
      */
     public function isAtomic(Statement $statement): bool
     {

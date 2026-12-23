@@ -40,7 +40,8 @@ $db->transaction(function (Connection $db) use ($debit, $log) {
 - A deadlock in MySQL undoes the whole transaction, not the last savepoint. If the exception is caught on the way, the next query of that transaction is an error: otherwise it would be saved alone, without what was before it.
 - The isolation level and `readOnly` are of the outermost transaction.
 - `begin()`, `commit()`, `rollBack()` do the same by hand.
-- MySQL commits an open transaction at any DDL. So DDL inside one is refused; `$db->isTransactional($statement)` tells beforehand, `$db->isAtomic($statement)` — whether a statement can stop halfway.
+- MySQL commits an open transaction at any DDL. So DDL inside one is refused; `$db->isTransactional($statement)` tells beforehand, `$db->isAtomic($statement)` — whether after an error nothing of it is left, so it can be run again.
+- A [variable of the connection](https://github.com/EugeneErg/Preparer/blob/master/docs/routines.md), `$db->execute($user->set(5))`, lives as long as the connection. Set it before a transaction: undone, PostgreSQL gives its old value back and MySQL does not.
 
 ## Many rows
 
