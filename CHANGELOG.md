@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.114: `->in(...[])` of an empty list is FALSE, comments `/* … */` in strings.
+- eugeneerg/preparer 0.113: time zones and dates as text.
+- eugeneerg/preparer 0.112: **changed**, division by zero fails in MySQL too; quotients are exact there.
+- eugeneerg/preparer 0.111: mathematics.
 - eugeneerg/preparer 0.110: procedures called inside functions, triggers and other procedures.
 - eugeneerg/preparer 0.109: procedures, `$db->fetchOne($pay(5, 100))` is the row of what one gives back.
 - eugeneerg/preparer 0.108: `update()` and `delete()` of a query's rows. Older versions are no longer published.
