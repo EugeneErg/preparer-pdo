@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.127: **changed**, `$rows->insert($t, […])`, `$rows->update($t, […])`, `$rows->delete($t)` with no `set()`; `$insert->select([…])` instead of `returning()`.
+- eugeneerg/preparer 0.126: members of described JSON by a dot in strings, `o.data.client`; `||` joins JSON.
+- eugeneerg/preparer 0.124: `JSON_TABLE`; fixed, a condition lost in MySQL.
 - eugeneerg/preparer 0.123: what JSON holds is described as columns are, `$o->data->client->name`.
 - eugeneerg/preparer 0.122: `collate()`, more parts of a date, `LIMIT` by a parameter.
 - eugeneerg/preparer 0.119: PHPStan reads the strings of SQL, rule `preparer.sql`.

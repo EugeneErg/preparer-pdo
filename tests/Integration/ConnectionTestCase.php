@@ -66,13 +66,13 @@ abstract class ConnectionTestCase extends TestCase
         $staff = self::staff();
         $this->db()->execute(new DropTable([$staff], ifExists: true));
         $this->db()->execute(new CreateTable($staff));
-        $this->db()->execute((new InsertQuery($staff, $rows = new Values(
+        $this->db()->execute(new InsertQuery($staff, new Values(
             ['name' => 'Boss', 'team' => 'a', 'salary' => 50],
             ['name' => 'Dev', 'team' => 'a', 'salary' => 30],
             ['name' => 'Jr', 'team' => 'a', 'salary' => 10],
             ['name' => 'Ops', 'team' => 'b', 'salary' => 30],
             ['name' => 'QA', 'team' => 'b', 'salary' => 20],
-        )))->set(['name' => $rows->getString('name'), 'team' => $rows->getString('team'), 'salary' => $rows->getNumeric('salary')]));
+        )));
     }
 
     protected function tearDown(): void
@@ -105,7 +105,7 @@ abstract class ConnectionTestCase extends TestCase
         $this->db()->execute(new CreateTable($files));
 
         try {
-            $this->db()->execute((new InsertQuery($files))->set(['id' => 1, 'body' => $body]));
+            $this->db()->execute((new Rows())->insert($files, ['id' => 1, 'body' => $body]));
             $q = new SelectQuery(['body' => $files->body], (new Rows())->from($files));
             self::assertSame($body, $this->db()->fetchValue($q));
             self::assertSame([['body' => $body]], iterator_to_array($this->db()->cursor($q), false));
@@ -115,7 +115,7 @@ abstract class ConnectionTestCase extends TestCase
                 $this->expectExceptionMessage('NUL');
             }
 
-            $this->db()->execute((new InsertQuery(new Table('pdo_files')))->set(['id' => 2, 'body' => $body]));
+            $this->db()->execute((new Rows())->insert(new Table('pdo_files'), ['id' => 2, 'body' => $body]));
             self::assertSame($body, $this->db()->fetchValue(Sql::select('SELECT body FROM pdo_files WHERE id = 2')));
         } finally {
             $this->db()->execute(new DropTable([$files]));
@@ -201,7 +201,7 @@ abstract class ConnectionTestCase extends TestCase
     public function testTransactions(): void
     {
         $staff = self::staff();
-        $hire = static fn (int $id): InsertQuery => (new InsertQuery($staff))->set(['id' => $id, 'name' => 'n' . $id, 'team' => 't', 'salary' => 1]);
+        $hire = static fn (int $id): InsertQuery => (new Rows())->insert($staff, ['id' => $id, 'name' => 'n' . $id, 'team' => 't', 'salary' => 1]);
 
         $this->db()->transaction(function (Connection $db) use ($hire): void {
             $db->execute($hire(20));
@@ -239,8 +239,8 @@ abstract class ConnectionTestCase extends TestCase
     public function testAtomic(): void
     {
         $staff = self::staff();
-        $two = static fn (string $name): InsertQuery => (new InsertQuery($staff, $rows = new Values(['n' => 'X'], ['n' => $name])))
-            ->set(['name' => $rows->getString('n'), 'team' => 't', 'salary' => 1])->returning(['id' => $staff->id]);
+        $two = static fn (string $name): SelectQuery => (new Rows())->from($rows = new Values(['n' => 'X'], ['n' => $name]))
+            ->insert($staff, ['name' => $rows->getString('n'), 'team' => 't', 'salary' => 1])->select(['id' => $staff->id]);
 
         self::assertCount(2, $this->db()->fetchAll($two('Y')));
         self::assertFalse($this->db()->inTransaction());
