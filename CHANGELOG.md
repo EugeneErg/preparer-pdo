@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.119: PHPStan reads the strings of SQL, rule `preparer.sql`.
 - eugeneerg/preparer 0.118: a number may be given as text, `->greater('12345678901234567.02')`, and keeps all its digits.
 - Fixed: a float bound to a parameter, `['total' => 1234567890123.45]`, was sent with 14 digits.
 - eugeneerg/preparer 0.117: **changed**, rows are `Rows` and a query to run is `new SelectQuery([…], $rows)`; `chunks()` takes one.
