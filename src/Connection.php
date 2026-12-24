@@ -14,8 +14,8 @@ use EugeneErg\Preparer\Expression\Field;
 use EugeneErg\Preparer\Expression\Function\Greater;
 use EugeneErg\Preparer\Expression\Param;
 use EugeneErg\Preparer\Plan\Transaction;
-use EugeneErg\Preparer\Query\Selection;
 use EugeneErg\Preparer\Query\SelectQuery;
+use EugeneErg\Preparer\Source\Rows;
 use EugeneErg\Preparer\Query\Statement;
 use EugeneErg\Preparer\Schema\SchemaReader;
 use EugeneErg\Preparer\Source\Table;
@@ -87,7 +87,7 @@ final class Connection
      */
     public function cursor(Statement|CompiledQuery $statement, array $bind = [], ?string $class = null, int $batch = 1000): \Generator
     {
-        if (!$statement instanceof Selection && !$statement instanceof CompiledQuery) {
+        if (!$statement instanceof SelectQuery && !$statement instanceof CompiledQuery) {
             throw new LogicException('A cursor reads a SELECT.');
         }
 
@@ -108,7 +108,7 @@ final class Connection
      * @param class-string<T>|null $class
      * @return ($class is null ? \Generator<int, array<string, mixed>> : \Generator<int, T>)
      */
-    public function chunks(Selection $query, AbstractType $by, int $size = 1000, array $bind = [], ?string $class = null): \Generator
+    public function chunks(SelectQuery $query, AbstractType $by, int $size = 1000, array $bind = [], ?string $class = null): \Generator
     {
         $field = $by->expression;
         $column = $field instanceof Field && $field->source instanceof Table
@@ -124,12 +124,12 @@ final class Connection
         }
 
         $key = 'preparer_key';
-        $page = static function (bool $first) use ($query, $by, $size, $key): Selection {
+        $page = static function (bool $first) use ($query, $by, $size, $key): SelectQuery {
             // the rows of the query; what it takes of them is taken out by the compiler (objects, not aliases)
-            $outer = (new SelectQuery(limit: $size))->from($query->query->getListed())->orderBy($by);
+            $outer = (new Rows(limit: $size))->from($query->query->getListed())->orderBy($by);
             $outer = $first ? $outer : $outer->where(new BooleanType(new Greater($by->expression, new Param($key))));
 
-            return $outer->select([...$query->getSelect(), $key => $by]);
+            return new SelectQuery([...$query->getSelect(), $key => $by], $outer);
         };
         $first = $this->compile($page(true));
         $next = $this->compile($page(false));
