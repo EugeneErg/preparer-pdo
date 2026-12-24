@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.117: **changed**, rows are `Rows` and a query to run is `new SelectQuery([…], $rows)`; `chunks()` takes one.
+- eugeneerg/preparer 0.116: **changed**, a list is never inside another query.
+- eugeneerg/preparer 0.115: operations on bits.
 - eugeneerg/preparer 0.114: `->in(...[])` of an empty list is FALSE, comments `/* … */` in strings.
 - eugeneerg/preparer 0.113: time zones and dates as text.
 - eugeneerg/preparer 0.112: **changed**, division by zero fails in MySQL too; quotients are exact there.

@@ -22,6 +22,7 @@ use EugeneErg\Preparer\Enum\SqlType;
 use EugeneErg\Preparer\Exception\QueryException;
 use EugeneErg\Preparer\Query\InsertQuery;
 use EugeneErg\Preparer\Query\SelectQuery;
+use EugeneErg\Preparer\Source\Rows;
 use EugeneErg\Preparer\Schema\Column;
 use EugeneErg\Preparer\Schema\DbFunction;
 use EugeneErg\Preparer\Source\Table;
@@ -105,7 +106,7 @@ abstract class ConnectionTestCase extends TestCase
 
         try {
             $this->db()->execute((new InsertQuery($files))->set(['id' => 1, 'body' => $body]));
-            $q = (new SelectQuery())->from($files)->select(['body' => $files->body]);
+            $q = new SelectQuery(['body' => $files->body], (new Rows())->from($files));
             self::assertSame($body, $this->db()->fetchValue($q));
             self::assertSame([['body' => $body]], iterator_to_array($this->db()->cursor($q), false));
 
@@ -125,8 +126,7 @@ abstract class ConnectionTestCase extends TestCase
     public function testCursor(): void
     {
         $staff = self::staff();
-        $q = (new SelectQuery())->from($staff)->where($staff->salary->greater(Sql::param('min', SqlType::Integer)))->orderBy($staff->id)
-            ->select(['name' => $staff->name, 'salary' => $staff->salary]);
+        $q = new SelectQuery(['name' => $staff->name, 'salary' => $staff->salary], (new Rows())->from($staff)->where($staff->salary->greater(Sql::param('min', SqlType::Integer)))->orderBy($staff->id));
         $rows = iterator_to_array($this->db()->cursor($q, ['min' => 15], batch: 2), false);
         self::assertSame([['name' => 'Boss', 'salary' => 50], ['name' => 'Dev', 'salary' => 30], ['name' => 'Ops', 'salary' => 30], ['name' => 'QA', 'salary' => 20]], $rows);
 
@@ -160,7 +160,7 @@ abstract class ConnectionTestCase extends TestCase
             range(1, 3000),
         ));
         $this->db()->execute(new InsertQuery($staff, $rows));
-        $q = (new SelectQuery())->from($staff)->select(['name' => $staff->name, 'salary' => $staff->salary, 'id' => $staff->id]);
+        $q = new SelectQuery(['name' => $staff->name, 'salary' => $staff->salary, 'id' => $staff->id], (new Rows())->from($staff));
         gc_collect_cycles();
         $base = memory_get_usage();
         $most = 0;
@@ -182,8 +182,7 @@ abstract class ConnectionTestCase extends TestCase
     public function testChunks(): void
     {
         $staff = self::staff();
-        $q = (new SelectQuery())->from($staff)->where($staff->team->equals(Sql::param('team')))
-            ->select(['name' => $staff->name, 'salary' => $staff->salary]);
+        $q = new SelectQuery(['name' => $staff->name, 'salary' => $staff->salary], (new Rows())->from($staff)->where($staff->team->equals(Sql::param('team'))));
         $seen = [];
 
         foreach ($this->db()->chunks($q, $staff->id, 1, ['team' => 'a']) as $row) {
@@ -229,8 +228,8 @@ abstract class ConnectionTestCase extends TestCase
         }
 
         $staff = self::staff();
-        $queue = (new SelectQuery())->from($staff)->where($staff->team->equals('t'))
-            ->orderBy($staff->id)->lock(LockMode::Update, LockWait::SkipLocked, $staff)->select(['id' => $staff->id]);
+        $queue = new SelectQuery(['id' => $staff->id], (new Rows())->from($staff)->where($staff->team->equals('t'))
+            ->orderBy($staff->id)->lock(LockMode::Update, LockWait::SkipLocked, $staff));
 
         self::assertSame([['id' => 20], ['id' => 22]], $this->db()->transaction(static fn (Connection $db): array => $db->fetchAll($queue)));
         self::assertFalse($this->db()->inTransaction());
