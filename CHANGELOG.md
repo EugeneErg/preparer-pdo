@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.122: `collate()`, more parts of a date, `LIMIT` by a parameter.
 - eugeneerg/preparer 0.119: PHPStan reads the strings of SQL, rule `preparer.sql`.
 - eugeneerg/preparer 0.118: a number may be given as text, `->greater('12345678901234567.02')`, and keeps all its digits.
 - Fixed: a float bound to a parameter, `['total' => 1234567890123.45]`, was sent with 14 digits.
