@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.131: a key and an index of JSON may be counted, `$o->data->get($user->lang)`; **changed**, `->` in strings binds tighter than operators.
+- eugeneerg/preparer 0.130: one table twice in a string, `{$users} a JOIN {$users} b`.
+- eugeneerg/preparer 0.129: several tables by one statement, `$rows->update($orders, […])->update($users, […])`, `$rows->delete($orders, $users)`; `execute()` gives the rows of all of them.
+- eugeneerg/preparer 0.128: members of JSON are set, `->merge(['client' => 'x'])`, `SET data.client = 'x'`; **changed**, an array in `merge()` goes inside.
 - eugeneerg/preparer 0.127: **changed**, `$rows->insert($t, […])`, `$rows->update($t, […])`, `$rows->delete($t)` with no `set()`; `$insert->select([…])` instead of `returning()`.
 - eugeneerg/preparer 0.126: members of described JSON by a dot in strings, `o.data.client`; `||` joins JSON.
 - eugeneerg/preparer 0.124: `JSON_TABLE`; fixed, a condition lost in MySQL.
