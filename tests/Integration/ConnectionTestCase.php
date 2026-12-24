@@ -312,6 +312,13 @@ abstract class ConnectionTestCase extends TestCase
         $this->db()->fetchAll($query, class: Person::class);
     }
 
+    #[TestDox('A float given to a parameter is sent with all its digits')]
+    public function testLongFloat(): void
+    {
+        $query = \EugeneErg\Preparer\Sql::select('SELECT CAST(:total AS numeric(20, 2)) AS total');
+        self::assertSame('1234567890123.45', $this->db()->fetchOne($query, ['total' => 1234567890123.45])['total'] ?? null);
+    }
+
     #[TestDox('Values of PHP types, of a table that is not described too; a value given at the end; the schema')]
     public function testValues(): void
     {

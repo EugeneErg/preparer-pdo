@@ -243,7 +243,8 @@ final class Session
                 }
 
                 $this->execution->checkValue($value);
-                $statement->bindValue($i + 1, $value, match (true) {
+                // PDO sends a float as PHP writes it, 14 digits by "precision" of php.ini: all of them are sent
+                $statement->bindValue($i + 1, is_float($value) && is_finite($value) ? var_export($value, true) : $value, match (true) {
                     is_int($value) => PDO::PARAM_INT,
                     is_bool($value) => PDO::PARAM_BOOL,
                     $value === null => PDO::PARAM_NULL,
