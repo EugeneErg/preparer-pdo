@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.136: the key of an upsert may be of expressions, `->onConflictUpdate([$users->email->lower()], […])`, and in MySQL it is compared, so another person's row is never changed; **changed**, `->onConflictDoNothing(['email'])` takes a list.
 - eugeneerg/preparer 0.135: a tree that goes in a circle, `Recursive::of(…, cycle: ['id'])`, and its order, `$tree->depthFirst('name')`.
 - eugeneerg/preparer 0.134: more aggregates, `regression()`, `anyValue()`, `count([$a, $b], distinct: true)`.
 - eugeneerg/preparer 0.133: a sample of a table, `$orders->sample(10)`; **changed**, a column named `tablesample` is written in quotes.
