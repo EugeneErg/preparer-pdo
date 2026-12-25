@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.144: some forty functions more. Of texts, `->splitPart('@', 2)`, `->split(',')`, `->encode(Encoding::Hex)`; of dates, `->toDateTime('d.m.Y')`, `Sql::makeDate()`, `->dateBin()`; of JSON, `->remove()`, `->keys()`, `Unnest::members()`; of numbers, `->widthBucket()`, `->gcd()`, `Sql::chr()`.
 - eugeneerg/preparer 0.139: a merge at the end of a chain, `$rows->merge($stock, $on)->whenMatchedUpdate([…])`, `whenNotMatchedBySourceDelete()`, and its rows, `$merge->select([…])`; **changed**, each `when…()` returns another query.
 - eugeneerg/preparer 0.138: what a row was before its change, `$orders->old()->total`; **changed**, the row not inserted is `$products->excluded()->stock`.
 - eugeneerg/preparer 0.137: NULLs that are equal in a unique key, `->unique(nullsEqual: true)`.
