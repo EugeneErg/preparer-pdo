@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.139: a merge at the end of a chain, `$rows->merge($stock, $on)->whenMatchedUpdate([…])`, `whenNotMatchedBySourceDelete()`, and its rows, `$merge->select([…])`; **changed**, each `when…()` returns another query.
+- eugeneerg/preparer 0.138: what a row was before its change, `$orders->old()->total`; **changed**, the row not inserted is `$products->excluded()->stock`.
+- eugeneerg/preparer 0.137: NULLs that are equal in a unique key, `->unique(nullsEqual: true)`.
 - eugeneerg/preparer 0.136: the key of an upsert may be of expressions, `->onConflictUpdate([$users->email->lower()], […])`, and in MySQL it is compared, so another person's row is never changed; **changed**, `->onConflictDoNothing(['email'])` takes a list.
 - eugeneerg/preparer 0.135: a tree that goes in a circle, `Recursive::of(…, cycle: ['id'])`, and its order, `$tree->depthFirst('name')`.
 - eugeneerg/preparer 0.134: more aggregates, `regression()`, `anyValue()`, `count([$a, $b], distinct: true)`.
