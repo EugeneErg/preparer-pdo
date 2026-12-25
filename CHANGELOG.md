@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.135: a tree that goes in a circle, `Recursive::of(…, cycle: ['id'])`, and its order, `$tree->depthFirst('name')`.
+- eugeneerg/preparer 0.134: more aggregates, `regression()`, `anyValue()`, `count([$a, $b], distinct: true)`.
+- eugeneerg/preparer 0.133: a sample of a table, `$orders->sample(10)`; **changed**, a column named `tablesample` is written in quotes.
+- eugeneerg/preparer 0.132: whether JSON has another in it, `$o->data->contains(['vip' => true])`.
 - eugeneerg/preparer 0.131: a key and an index of JSON may be counted, `$o->data->get($user->lang)`; **changed**, `->` in strings binds tighter than operators.
 - eugeneerg/preparer 0.130: one table twice in a string, `{$users} a JOIN {$users} b`.
 - eugeneerg/preparer 0.129: several tables by one statement, `$rows->update($orders, […])->update($users, […])`, `$rows->delete($orders, $users)`; `execute()` gives the rows of all of them.
