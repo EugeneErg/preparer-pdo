@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Integration;
 
+use LogicException;
+use EugeneErg\Preparer\Schema\NamedLock;
+use EugeneErg\PreparerPdo\LockNotTaken;
 use EugeneErg\Preparer\Schema\DbProcedure;
 use EugeneErg\Preparer\Ddl\DropProcedure;
 use EugeneErg\Preparer\Ddl\CreateProcedure;
@@ -332,6 +335,62 @@ abstract class ConnectionTestCase extends TestCase
         self::assertNull($this->db()->fetchOne(Sql::select('SELECT name FROM pdo_staff WHERE id = 99')));
     }
 
+    #[TestDox('The plan of a query is a text; the query is not run')]
+    public function testExplain(): void
+    {
+        $staff = self::staff();
+        self::assertStringContainsStringIgnoringCase('cost', $this->db()->explain(Sql::select('SELECT name FROM pdo_staff WHERE salary > :than'), bind: ['than' => 20]));
+        self::assertStringContainsString('actual time', $this->db()->explain(new SelectQuery(['name' => $staff->name], $staff), analyze: true));
+        $this->db()->explain(Sql::statement('DELETE FROM pdo_staff'));
+        self::assertSame(5, $this->db()->fetchValue(Sql::select('SELECT COUNT(*) AS n FROM pdo_staff')));
+    }
+
+    #[TestDox('A lock of a name: another does not get it; it is given back after the work, after a failure too')]
+    public function testWithLock(): void
+    {
+        $lock = new NamedLock('report');
+        $other = new Connection(self::connect());
+        $free = static fn (): string => $other->withLock($lock, static fn (): string => 'taken', wait: 0);
+
+        self::assertSame('done', $this->db()->withLock($lock, function (Connection $db) use ($free): string {
+            self::assertSame($this->db(), $db);
+
+            try {
+                $free();
+                self::fail('Taken by two.');
+            } catch (LockNotTaken $e) {
+                self::assertSame('report', $e->lock->name);
+            }
+
+            return 'done';
+        }));
+        self::assertSame('taken', $free());
+
+        try {
+            $this->db()->withLock($lock, self::fails(...));
+            self::fail('It has not failed.');
+        } catch (RuntimeException $e) {
+            self::assertSame('of the work', $e->getMessage());
+        }
+
+        self::assertSame('taken', $free());
+
+        try {
+            // a transaction failed and left open: what is thrown is still of the work
+            $this->db()->withLock($lock, static function (Connection $db): void {
+                $db->begin();
+                $db->execute(Sql::statement('DELETE FROM nowhere'));
+            });
+            self::fail('It has not failed.');
+        } catch (QueryException $e) {
+            self::assertStringContainsString('nowhere', $e->getMessage());
+            $this->db()->rollBack();
+        }
+
+        $this->expectException(LogicException::class);
+        $this->db()->transaction(fn (Connection $db) => $db->withLock($lock, static fn () => null));
+    }
+
     #[TestDox('What the database refuses is a QueryException, with the SQL and the state')]
     public function testError(): void
     {
@@ -412,5 +471,10 @@ abstract class ConnectionTestCase extends TestCase
     protected function pdo(): PDO
     {
         return $this->pdo ?? throw new \LogicException('No connection.');
+    }
+
+    private static function fails(): string
+    {
+        throw new RuntimeException('of the work');
     }
 }

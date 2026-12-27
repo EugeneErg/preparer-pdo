@@ -10,6 +10,11 @@ use EugeneErg\PreparerPdo\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 
+use EugeneErg\Preparer\Enum\IsolationLevel;
+use EugeneErg\Preparer\Exception\PlacementException;
+use EugeneErg\Preparer\Query\LockTable;
+use EugeneErg\Preparer\Source\Table;
+
 final class MySqlTest extends ConnectionTestCase
 {
     protected static function dsn(): string
@@ -78,5 +83,24 @@ final class MySqlTest extends ConnectionTestCase
         self::assertFalse($db->inTransaction());
         self::assertSame([11, 11, 100], array_column($db->fetchAll(Sql::select('SELECT id, v FROM locked WHERE id < 4 ORDER BY id')), 'v'));
         $pdo->exec('DROP TABLE locked');
+    }
+
+    #[TestDox('LOCK TABLE in a transaction begun at READ COMMITTED is refused: the server does not show the level')]
+    public function testLockTableLevel(): void
+    {
+        $db = new Connection(self::connect());
+        $lock = new LockTable(new Table('pdo_staff'));
+        $db->transaction(static fn (Connection $db) => $db->execute($lock));
+        $db->transaction(static fn (Connection $db) => $db->execute($lock), IsolationLevel::Serializable);
+        $this->expectException(PlacementException::class);
+        $this->expectExceptionMessage('READ COMMITTED');
+        $db->transaction(static fn (Connection $db) => $db->execute($lock), IsolationLevel::ReadCommitted);
+    }
+
+    #[TestDox('It has no messages')]
+    public function testListen(): void
+    {
+        $this->expectException(PlacementException::class);
+        (new Connection(self::connect()))->listen('a');
     }
 }

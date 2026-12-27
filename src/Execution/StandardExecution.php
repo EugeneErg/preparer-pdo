@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace EugeneErg\PreparerPdo\Execution;
 
+use EugeneErg\Preparer\Enum\IsolationLevel;
+use EugeneErg\PreparerPdo\Message;
+use LogicException;
 use EugeneErg\Preparer\Compiler\CompiledQuery;
 use EugeneErg\Preparer\Compiler\Dialect\SchemaReading;
 use EugeneErg\PreparerPdo\PdoAnswer;
@@ -74,6 +77,21 @@ class StandardExecution
     /** Refuses a value PDO would not pass as it is. */
     public function checkValue(int|float|string|bool|null $value): void
     {
+    }
+
+    /**
+     * Refuses LOCK TABLE at a level where it would hold less than it says.
+     *
+     * @param IsolationLevel|null $isolation the transaction was begun with; null — as the connection is set
+     */
+    public function checkLockTable(?IsolationLevel $isolation): void
+    {
+    }
+
+    /** The next message of another connection, waiting for it so many seconds; null — there is none. */
+    public function hear(\PDO $pdo, float $wait): ?Message
+    {
+        throw new LogicException('This database has no messages between connections.');
     }
 
     /** Whether after this failure the whole transaction is gone, not the statement or the last savepoint only. */

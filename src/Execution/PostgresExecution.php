@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\PreparerPdo\Execution;
 
+use EugeneErg\PreparerPdo\Message;
 use EugeneErg\Preparer\Compiler\CompiledQuery;
 use EugeneErg\Preparer\Compiler\Dialect\SchemaReading;
 use EugeneErg\Preparer\Compiler\PostgresCompiler;
@@ -26,6 +27,17 @@ final class PostgresExecution extends StandardExecution
             questionMarks: true,
             version: is_string($version) && preg_match('/^\d+(\.\d+)?/', $version, $m) === 1 ? $m[0] : '16.0',
         );
+    }
+
+    public function hear(PDO $pdo, float $wait): ?Message
+    {
+        // of Pdo\Pgsql since PHP 8.4; the other is deprecated since 8.5
+        $method = method_exists($pdo, 'getNotify') ? 'getNotify' : 'pgsqlGetNotify';
+        $heard = $pdo->$method(PDO::FETCH_ASSOC, (int) ceil($wait * 1000));
+
+        return is_array($heard) && is_string($heard['message'] ?? null)
+            ? new Message($heard['message'], is_string($heard['payload'] ?? null) ? $heard['payload'] : '') // an empty one PDO leaves out
+            : null;
     }
 
     /** PDO cuts a text at its NUL byte and says nothing. PostgreSQL has no such texts, only bytes. */
