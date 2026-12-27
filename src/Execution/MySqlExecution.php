@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace EugeneErg\PreparerPdo\Execution;
 
+use EugeneErg\Preparer\Exception\PlacementException;
+use EugeneErg\Preparer\Exception\PlacementError;
+use EugeneErg\Preparer\Enum\IsolationLevel;
 use EugeneErg\Preparer\Compiler\CompiledQuery;
 use EugeneErg\Preparer\Compiler\Dialect\SchemaReading;
 use EugeneErg\Preparer\Compiler\MySqlCompiler;
@@ -48,6 +51,14 @@ final class MySqlExecution extends StandardExecution
             $pdo->exec(implode(";\n", $statements));
         } catch (PDOException $e) {
             ($e->errorInfo[1] ?? null) === 1064 ? parent::together($pdo, $statements) : throw $e;
+        }
+    }
+
+    /** The level of one transaction the server does not show: it is known here. */
+    public function checkLockTable(?IsolationLevel $isolation): void
+    {
+        if ($isolation === IsolationLevel::ReadCommitted || $isolation === IsolationLevel::ReadUncommitted) {
+            throw new PlacementException(PlacementError::FeatureNotSupported, sprintf('LOCK TABLE at %s: MySQL would let others insert into the table. Begin the transaction at IsolationLevel::RepeatableRead (docs/locks.md of preparer).', $isolation->value));
         }
     }
 

@@ -60,6 +60,42 @@ foreach ($db->chunks($query, by: $users->id, size: 1000) as $row) { … }  // po
 | PostgreSQL | `DECLARE … CURSOR`, `FETCH` in a transaction | `WHERE key > … ORDER BY key LIMIT n` |
 | MySQL | an unbuffered result | the same |
 
+## Why a query is slow
+
+```php
+echo $db->explain($query);                  // how the database is going to do it, in its own words
+echo $db->explain($query, analyze: true);   // run it and say the time; a change is made then
+```
+
+## One at a time
+
+```php
+$report = new NamedLock('report');
+
+$db->withLock($report, fn (Connection $db) => $db->transaction($work));            // waits as long as it takes
+$db->withLock($report, $work, wait: 5);                                            // 5 seconds, then LockNotTaken; 0 — does not wait
+```
+
+The lock is given back when the function returns or throws, and by itself when the connection is lost. Transactions go inside: a lock given back before `COMMIT` would let the next one in too early, so `withLock()` inside a transaction is an error.
+
+To keep others from writing into a table: `$db->execute(new LockTable($orders))` in a transaction ([more](https://github.com/EugeneErg/Preparer/blob/master/docs/locks.md)).
+
+## Messages
+
+PostgreSQL only. A worker is woken at once instead of asking a table every second:
+
+```php
+foreach ($db->listen('orders.new', wait: 30) as $message) {   // after 30 quiet seconds the loop is over; without wait — never
+    take($message->text);
+}
+
+$db->execute(new Notify('orders.new', '5'));                  // in another process
+```
+
+- It listens from the call on, and stops when the loop is over or left. Several channels: `listen(['a', 'b'])`, `$message->channel`.
+- A message no one listens to is lost. Keep what matters in a table, look there first, then wait for messages.
+- The connection may run queries inside the loop.
+
 ## Rows as objects
 
 ```php

@@ -31,6 +31,9 @@ final class Session
     /** What made the database roll the whole transaction back, though its work here goes on: a deadlock in MySQL. */
     private ?\Throwable $lost = null;
 
+    /** The level begin() was given for the transaction open now. */
+    private ?IsolationLevel $isolation = null;
+
     /** A cursor not read to its end: the connection is its until then (Connection::cursor()). */
     public bool $streaming = false;
 
@@ -113,6 +116,7 @@ final class Session
 
         $this->pdo->beginTransaction();
         $this->levels = [null];
+        $this->isolation = $isolation;
 
         if ($after !== null) {
             $this->statement($after);
@@ -167,6 +171,12 @@ final class Session
         if ($this->pdo->inTransaction()) {
             $this->pdo->rollBack();
         }
+    }
+
+    /** Null — as the connection is set. */
+    public function isolation(): ?IsolationLevel
+    {
+        return $this->inTransaction() ? $this->isolation : null;
     }
 
     public function inTransaction(): bool

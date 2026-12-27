@@ -13,8 +13,15 @@ use EugeneErg\Preparer\Enum\IsolationLevel;
 use EugeneErg\Preparer\Expression\Field;
 use EugeneErg\Preparer\Expression\Function\Greater;
 use EugeneErg\Preparer\Expression\Param;
+use EugeneErg\Preparer\Exception\QueryException;
+use EugeneErg\Preparer\Plan\Plan;
 use EugeneErg\Preparer\Plan\Transaction;
+use EugeneErg\Preparer\Query\Explain;
+use EugeneErg\Preparer\Query\Listen;
+use EugeneErg\Preparer\Query\LockTable;
 use EugeneErg\Preparer\Query\SelectQuery;
+use EugeneErg\Preparer\Query\Unlisten;
+use EugeneErg\Preparer\Schema\NamedLock;
 use EugeneErg\Preparer\Source\Rows;
 use EugeneErg\Preparer\Query\Statement;
 use EugeneErg\Preparer\Schema\SchemaReader;
@@ -23,6 +30,7 @@ use EugeneErg\Preparer\Type\AbstractType;
 use EugeneErg\Preparer\Type\BooleanType;
 use LogicException;
 use PDO;
+use PDOException;
 
 /**
  * Runs statements of eugeneerg/preparer on a PDO connection. The dialect and its version come from the connection itself.
@@ -41,6 +49,9 @@ final class Connection
     private readonly StandardExecution $execution;
 
     private readonly Session $session;
+
+    /** listen() is not over. */
+    private bool $listening = false;
 
     public function __construct(
         PDO $pdo,
@@ -71,7 +82,7 @@ final class Connection
      */
     public function fetchAll(Statement|CompiledQuery $statement, array $bind = [], ?string $class = null): array
     {
-        $rows = $this->session->perform($this->compiler->plan($statement), $bind)->rows();
+        $rows = $this->session->perform($this->plan($statement), $bind)->rows();
 
         return $class === null ? $rows : array_map(fn (array $row): object => $this->map($row, $class), $rows);
     }
@@ -178,7 +189,133 @@ final class Connection
      */
     public function execute(Statement|CompiledQuery $statement, array $bind = []): int
     {
-        return $this->session->perform($this->compiler->plan($statement), $bind)->count;
+        return $this->session->perform($this->plan($statement), $bind)->count;
+    }
+
+    private function plan(Statement|CompiledQuery $statement): Plan
+    {
+        if ($statement instanceof LockTable) {
+            $this->execution->checkLockTable($this->session->isolation());
+        }
+
+        return $this->compiler->plan($statement);
+    }
+
+    /**
+     * How the database is going to do the query, in its own words (docs/explain.md of preparer).
+     *
+     * @param bool $analyze run it, to know the time too: a change is made then
+     * @param array<string, int|float|string|bool|null> $bind
+     */
+    public function explain(Statement $query, bool $analyze = false, array $bind = []): string
+    {
+        $plan = $this->fetchValue(new Explain($query, $analyze), $bind);
+
+        return is_string($plan) ? $plan : throw new LogicException('A plan is a text.');
+    }
+
+    /**
+     * Runs $work while no one else has the lock, and gives it back whatever comes of the work.
+     *
+     * @template T
+     * @param callable(self): T $work
+     * @param int|null $wait seconds for the lock to become free: 0 — none, null — as long as it takes
+     * @return T
+     * @throws LockNotTaken
+     */
+    public function withLock(NamedLock $lock, callable $work, ?int $wait = null): mixed
+    {
+        if ($this->inTransaction()) {
+            throw new LogicException('withLock() inside a transaction would give the lock back before COMMIT: the next would begin not seeing what is done. Open the transaction inside of it.');
+        }
+
+        if ($this->fetchValue(new SelectQuery(['taken' => $lock->take($wait)])) !== true) {
+            throw new LockNotTaken($lock, $wait ?? 0);
+        }
+
+        try {
+            $result = $work($this);
+        } catch (\Throwable $e) {
+            try {
+                $this->execute(new SelectQuery(['released' => $lock->release()]));
+            } catch (\Throwable) {
+                // what went wrong first; with the connection gone the lock is free by itself
+            }
+
+            throw $e;
+        }
+
+        $this->execute(new SelectQuery(['released' => $lock->release()]));
+
+        return $result;
+    }
+
+    /**
+     * Messages of other connections as they come, new Notify('orders.paid', '5') (docs/notify.md of preparer). PostgreSQL's.
+     *
+     *     foreach ($db->listen('orders.paid', wait: 30) as $message) { … $message->text … }
+     *
+     * It listens from this call on, till the loop is over or left. The connection is free for queries meanwhile.
+     *
+     * @param string|non-empty-list<string> $channels
+     * @param float|null $wait seconds without a message after which the loop is over; null — it waits on
+     * @return \Generator<int, Message>
+     */
+    public function listen(string|array $channels, ?float $wait = null): \Generator
+    {
+        if ($this->inTransaction()) {
+            throw new LogicException('Messages do not come inside a transaction: listen outside of it.');
+        }
+
+        if ($this->listening) {
+            throw new LogicException('This connection listens already: give all the channels at once, listen([\'a\', \'b\']).');
+        }
+
+        $channels = is_array($channels) ? $channels : [$channels];
+
+        foreach ($channels as $channel) {
+            $this->execute(new Listen($channel));
+        }
+
+        return $this->heard($channels, $wait);
+    }
+
+    /**
+     * @param list<string> $channels
+     * @return \Generator<int, Message>
+     */
+    private function heard(array $channels, ?float $wait): \Generator
+    {
+        $this->listening = true;
+
+        try {
+            for ($since = microtime(true); ; ) {
+                $left = $wait === null ? 1.0 : $since + $wait - microtime(true);
+                // a second at a time: signals to the process are handled in between
+                $message = $this->execution->hear($this->session->pdo, max(0.0, min(1.0, $left)));
+
+                if ($message !== null) {
+                    yield $message;
+                    $since = microtime(true);
+                } elseif ($left <= 0) {
+                    return;
+                }
+            }
+        } finally {
+            $this->listening = false;
+
+            try {
+                foreach ($channels as $channel) {
+                    $this->execute(new Unlisten($channel));
+                }
+
+                while ($this->execution->hear($this->session->pdo, 0.0) !== null) {
+                    // those that came and were not taken are not for the next listen()
+                }
+            } catch (QueryException|PDOException) {
+                // the connection is gone, or its transaction has failed
+            }
+        }
     }
 
     /**
