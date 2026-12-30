@@ -76,7 +76,7 @@ final class Connection
 
     /**
      * @template T of object
-     * @param array<string, int|float|string|bool|null> $bind values for :name parameters left open
+     * @param array<string, int|float|string|bool|\BackedEnum|\DateTimeInterface|\DateInterval|list<mixed>|null> $bind values for :name parameters left open
      * @param class-string<T>|null $class
      * @return ($class is null ? list<array<string, mixed>> : list<T>)
      */
@@ -92,7 +92,7 @@ final class Connection
      * cursor's: another query through it is an error, not lost rows.
      *
      * @template T of object
-     * @param array<string, int|float|string|bool|null> $bind
+     * @param array<string, int|float|string|bool|\BackedEnum|\DateTimeInterface|\DateInterval|list<mixed>|null> $bind
      * @param class-string<T>|null $class
      * @return ($class is null ? \Generator<int, array<string, mixed>> : \Generator<int, T>)
      */
@@ -115,7 +115,7 @@ final class Connection
      * between portions — but it is not one snapshot: rows changed meanwhile may come or go.
      *
      * @template T of object
-     * @param array<string, int|float|string|bool|null> $bind
+     * @param array<string, int|float|string|bool|\BackedEnum|\DateTimeInterface|\DateInterval|list<mixed>|null> $bind
      * @param class-string<T>|null $class
      * @return ($class is null ? \Generator<int, array<string, mixed>> : \Generator<int, T>)
      */
@@ -140,7 +140,7 @@ final class Connection
             $outer = (new Rows(limit: $size))->from($query->query->getListed())->orderBy($by);
             $outer = $first ? $outer : $outer->where(new BooleanType(new Greater($by->expression, new Param($key))));
 
-            return new SelectQuery([...$query->getSelect(), $key => $by], $outer);
+            return $query->also($key, $by, $outer);
         };
         $first = $this->compile($page(true));
         $next = $this->compile($page(false));
@@ -161,7 +161,7 @@ final class Connection
      * The first row, or null.
      *
      * @template T of object
-     * @param array<string, int|float|string|bool|null> $bind
+     * @param array<string, int|float|string|bool|\BackedEnum|\DateTimeInterface|\DateInterval|list<mixed>|null> $bind
      * @param class-string<T>|null $class
      * @return ($class is null ? array<string, mixed>|null : T|null)
      */
@@ -173,7 +173,7 @@ final class Connection
     /**
      * The first column of the first row, of its PHP type; null without rows.
      *
-     * @param array<string, int|float|string|bool|null> $bind
+     * @param array<string, int|float|string|bool|\BackedEnum|\DateTimeInterface|\DateInterval|list<mixed>|null> $bind
      */
     public function fetchValue(Statement|CompiledQuery $statement, array $bind = []): mixed
     {
@@ -185,7 +185,7 @@ final class Connection
     /**
      * INSERT / UPDATE / DELETE: the number of affected rows.
      *
-     * @param array<string, int|float|string|bool|null> $bind
+     * @param array<string, int|float|string|bool|\BackedEnum|\DateTimeInterface|\DateInterval|list<mixed>|null> $bind
      */
     public function execute(Statement|CompiledQuery $statement, array $bind = []): int
     {
@@ -205,7 +205,7 @@ final class Connection
      * How the database is going to do the query, in its own words (docs/explain.md of preparer).
      *
      * @param bool $analyze run it, to know the time too: a change is made then
-     * @param array<string, int|float|string|bool|null> $bind
+     * @param array<string, int|float|string|bool|\BackedEnum|\DateTimeInterface|\DateInterval|list<mixed>|null> $bind
      */
     public function explain(Statement $query, bool $analyze = false, array $bind = []): string
     {

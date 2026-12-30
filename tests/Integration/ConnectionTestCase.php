@@ -200,6 +200,19 @@ abstract class ConnectionTestCase extends TestCase
         iterator_to_array($this->db()->chunks($q, $staff->salary, 2, ['team' => 'a']));
     }
 
+    #[TestDox('Arrays inside a row stay by portions and by a cursor; a list of values is bound to IN')]
+    public function testNested(): void
+    {
+        $staff = self::staff();
+        $q = (new Rows())->from($staff)->where($staff->name->in(Sql::param('names')))->orderBy($staff->id)->select(['person' => ['name' => $staff->name], 'team' => $staff->team]);
+        $expected = [['person' => ['name' => 'Boss'], 'team' => 'a'], ['person' => ['name' => 'Jr'], 'team' => 'a']];
+        $bind = ['names' => ['Boss', 'Jr']];
+
+        self::assertSame($expected, $this->db()->fetchAll($q, $bind));
+        self::assertSame($expected, iterator_to_array($this->db()->chunks($q, $staff->id, 1, $bind), false));
+        self::assertSame($expected, iterator_to_array($this->db()->cursor($q, $bind), false));
+    }
+
     #[TestDox('Transactions: a failed inner one rolls back only itself; FOR UPDATE SKIP LOCKED')]
     public function testTransactions(): void
     {

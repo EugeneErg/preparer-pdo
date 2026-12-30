@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- eugeneerg/preparer 0.169: arrays and lists of rows inside a row, `['user' => ['id' => $users->id]]`, `$own->list([…])`; `chunks()` and `cursor()` keep them. Enums, dates and a list for `IN (:ids)` are given as values, `$db->fetchAll($query, ['ids' => [1, 2]])`. **Fixed** wrong rows: `(NOT a) IS NULL`, `ORDER BY name IS NULL`, `INTERSECT` and `EXCEPT` in MySQL.
 - eugeneerg/preparer 0.162: times of day, `$shops->opens->less('10:00')`, `->plus(1, TimeUnit::Hour)`, `Sql::currentTime()`; who is connected, `Sql::currentUser()`; **changed**, a column of `time` is no more a text, `->toString()` makes it one.
 - eugeneerg/preparer 0.144: some forty functions more. Of texts, `->splitPart('@', 2)`, `->split(',')`, `->encode(Encoding::Hex)`; of dates, `->toDateTime('d.m.Y')`, `Sql::makeDate()`, `->dateBin()`; of JSON, `->remove()`, `->keys()`, `Unnest::members()`; of numbers, `->widthBucket()`, `->gcd()`, `Sql::chr()`.
 - eugeneerg/preparer 0.139: a merge at the end of a chain, `$rows->merge($stock, $on)->whenMatchedUpdate([…])`, `whenNotMatchedBySourceDelete()`, and its rows, `$merge->select([…])`; **changed**, each `when…()` returns another query.
