@@ -21,6 +21,8 @@ $count = $db->execute($update);      // how many rows are changed
 $users = $db->schema()->table('users');   // the table as the database has it
 ```
 
+Values for `:name` are numbers, texts, dates, enums, and lists for `IN (:ids)`.
+
 The same types come from both databases: integer → `int`, numeric → `string` (no float rounding), boolean → `bool`, date and time → `DateTimeImmutable`, interval → `DateInterval`.
 
 What a database cannot do by one query is done by several, in one transaction: `RETURNING` and `MERGE` in MySQL. What to send is said by the core, [as plans](https://github.com/EugeneErg/Preparer/blob/master/docs/plan.md); this package sends it and holds the transactions. For another driver, write your own runner instead of it.
