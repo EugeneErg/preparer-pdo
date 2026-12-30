@@ -217,7 +217,7 @@ final class Session
     /**
      * Carries a plan out: in a transaction of its own where it needs one.
      *
-     * @param array<string, int|float|string|bool|null> $bind
+     * @param array<string, int|float|string|bool|\BackedEnum|\DateTimeInterface|\DateInterval|list<mixed>|null> $bind
      */
     public function perform(Plan $plan, array $bind): Result
     {
